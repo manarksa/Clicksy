@@ -1,8 +1,5 @@
-/**
- * Catches misspelled email domains (gamil.com, gmail.con, hotmial.com …) before a sign-in code is
- * sent to an address that does not exist — or worse, to a stranger's look-alike domain.
- * Shared by the sign-up form and the server.
- */
+// Catches misspelled email domains (gamil.com, gmail.con) before a code is sent.
+// Used by both the sign-up form and the server.
 const PROVIDERS: Record<string, string> = {
   gmail: 'gmail.com',
   googlemail: 'googlemail.com',

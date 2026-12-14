@@ -3,7 +3,7 @@ import { config } from './config.js'
 
 let smtp = null
 
-/** Which way email leaves the server right now: 'brevo' | 'smtp' | 'console'. */
+// 'brevo' | 'smtp' | 'console'
 export function mailProvider() {
   const m = config.mail
   if (m.disabled) return 'console'
@@ -12,7 +12,7 @@ export function mailProvider() {
   return 'console'
 }
 
-/** Brevo transactional email over HTTPS (works where SMTP ports are blocked, e.g. Render free). */
+// Brevo HTTPS API (Render's free plan blocks SMTP ports).
 async function sendWithBrevo({ to, subject, text, html }) {
   const m = config.mail
   const res = await fetch(m.brevoUrl, {
@@ -54,7 +54,7 @@ function layout(title, bodyHtml) {
   </div></body></html>`
 }
 
-/** Sends an email. Without SMTP settings it prints the message in the terminal instead. */
+// Without an email provider, the message is printed in the terminal instead.
 export async function sendMail({ to, subject, text, html }) {
   const provider = mailProvider()
   if (provider === 'console') {

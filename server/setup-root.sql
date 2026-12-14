@@ -1,9 +1,5 @@
--- ══════════════════════════════════════════════════════════════
--- Run ONCE as root (MySQL Workbench → connect as root → paste → ⚡).
--- Creates the database and lets clicksy_user use it. Deletes nothing.
--- Replace  CHANGE_ME_STRONG_PASSWORD  with your own password, then put
--- the same password in .env as DB_PASSWORD.
--- ══════════════════════════════════════════════════════════════
+-- Optional: set up a local MySQL server. Run once as root in MySQL Workbench.
+-- Replace CHANGE_ME_STRONG_PASSWORD and use the same password as DB_PASSWORD in .env.
 
 CREATE DATABASE IF NOT EXISTS clicksy
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

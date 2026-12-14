@@ -1,8 +1,4 @@
-/**
- * Creates (or refreshes) the read-only views in team-views.sql and lets the shared
- * Workbench account read them.   node server/team-views.js   [--env <file>]
- * Changes no data and no table: views only, plus SELECT on those views for clicksy_team.
- */
+// Creates the read-only team views and grants SELECT on them to clicksy_team: node server/team-views.js
 import { createDbPool, explainDbError, runSqlFile } from './db.js'
 import { config } from './config.js'
 

@@ -1,18 +1,7 @@
-/**
- * Puts the photography packages into the database and links bookings to them.
- *
- *   npm run db:seed             → dry run: shows what would happen, changes nothing
- *   npm run db:seed -- --yes    → does it
- *   (add  --env <file>  to pick another settings file)
- *
- * Steps with --yes (each one safe to run again):
- *  1. Creates missing tables from schema.sql (CREATE TABLE IF NOT EXISTS — nothing is dropped).
- *  2. Inserts the packages and features from seed-packages.sql with INSERT IGNORE
- *     (rows that already exist are left as they are).
- *  3. Adds the foreign key bookings.package_id → packages.package_id if it is not there yet,
- *     but only after checking that every existing booking points to a real package.
- * It never deletes or changes existing bookings, users or prices.
- */
+// Adds the packages and links bookings to them. Safe to run again; never deletes or changes rows.
+//   npm run db:seed            dry run, changes nothing
+//   npm run db:seed -- --yes   creates missing tables, inserts packages (INSERT IGNORE),
+//                              and adds the bookings → packages foreign key if missing
 import { applySchema, createDbPool, describeServer, explainDbError, runSqlFile } from './db.js'
 import { config } from './config.js'
 

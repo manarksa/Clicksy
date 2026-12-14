@@ -19,7 +19,7 @@ export interface Package {
   popular?: boolean
 }
 
-/** A package as /api/packages sends it: both languages (from the packages + package_features tables). */
+/** A package as /api/packages sends it, in both languages. */
 export interface PackageRecord {
   id: string
   name: string

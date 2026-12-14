@@ -3,18 +3,13 @@ import { useLocation } from 'react-router-dom'
 import { useI18n } from '../context/LanguageContext'
 import { isIntroDisabled } from '../introPreference'
 
-/**
- * One homepage sequence per document load.
- * It starts only when this load opens on `/`. Refreshing the homepage
- * starts it again. Other first pages, and later route changes, do not.
- * React Strict Mode only resubscribes; it does not cancel the animation.
- * The Guide switch and reduced motion skip the sequence entirely.
- */
+// Intro animation: plays once per page load, only when the visit starts on `/`.
+// Skipped when the Guide switch is off or the visitor prefers reduced motion.
 const SEQUENCE_MS = 15_000
 const FLASH_MS = 1240
 // One bloom at a time, wandering across the page. Repeated spots are far apart.
 const BLOOM_ORDER = [0, 3, 6, 8, 2, 1, 4, 0, 3, 9, 8, 6, 1, 2, 7, 5, 4, 3, 6, 8]
-// Short, uneven gaps. Every gap is shorter than a bloom, so the next rise starts during the previous fade.
+// Each gap is shorter than a bloom, so the next one starts while the previous one fades.
 const GAPS = [680, 760, 640, 820, 700, 750, 610, 790, 670, 740, 660, 800, 720, 630, 770, 690, 810, 650, 600]
 
 const FLASHES = BLOOM_ORDER.map((bloom, index) => ({

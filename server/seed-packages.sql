@@ -1,6 +1,4 @@
--- Clicksy package data (seed). Copied word for word from the site as it was before packages moved
--- into the database. Run with: npm run db:seed (dry run) / npm run db:seed -- --yes
--- INSERT IGNORE: rows that already exist are left exactly as they are (edits made later are kept).
+-- Package data. Run with npm run db:seed -- --yes. INSERT IGNORE keeps rows that already exist.
 
 
 INSERT IGNORE INTO packages (package_id, name, description_en, description_ar, price, duration, is_popular, is_active) VALUES

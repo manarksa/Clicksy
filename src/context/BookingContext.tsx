@@ -31,7 +31,7 @@ interface BookingContextValue {
   clearDraft: () => void
   /** Sends the booking to the server. Throws ApiError on failure. */
   createBooking: (draft: BookingDraft) => Promise<Booking>
-  /** Saves in MySQL first; local state changes only after success. `changed` is false if it already had that status. */
+  /** Saves in MySQL first, then updates the list. `changed` is false if the status was already set. */
   updateStatus: (id: string, status: BookingStatus) => Promise<{ changed: boolean }>
   deleteBooking: (id: string) => Promise<void>
   reload: () => Promise<void>
@@ -62,7 +62,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
   }, [user])
 
   useEffect(() => {
-    // Fetching on sign-in / sign-out is exactly the external sync effects are for.
+    // Reload the bookings whenever the signed-in user changes.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void reload()
   }, [reload])

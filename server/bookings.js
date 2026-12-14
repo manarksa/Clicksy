@@ -41,7 +41,7 @@ async function findBooking(id) {
   return rows[0] ? toBooking(rows[0]) : null
 }
 
-/** Email failures must never lose a booking — log and move on. */
+// An email failure must not fail the request (the booking is already saved).
 const quietly = (promise) => promise.catch(() => {})
 
 export const bookingsRouter = Router()
@@ -106,8 +106,7 @@ bookingsRouter.post('/bookings', requireUser, async (req, res) => {
 bookingsRouter.patch('/bookings/:id', requireOwner, async (req, res) => {
   const status = String(req.body?.status ?? '')
   if (!STATUSES.includes(status)) return res.status(400).json({ error: 'invalid' })
-  // One atomic UPDATE: if the same request arrives twice (double click, retry, two tabs),
-  // only the first one changes a row, so the client gets exactly one email.
+  // Changes the row only if the status differs, so a repeated request sends one email.
   const [result] = await pool.query(
     'UPDATE bookings SET status = ? WHERE id = ? AND status <> ?',
     [status, req.params.id, status],

@@ -6,13 +6,13 @@ export interface SidebarItem {
   to: string
   label: string
   end?: boolean
-  /** Shown as a highlighted call to action (e.g. «احجز جلسة»). */
+  /** Shown as a highlighted call to action. */
   cta?: boolean
 }
 
 interface SidebarProps {
   title: string
-  /** Text badge so the desk is recognisable without relying on colour. */
+  /** Text label for the desk, so it does not rely on colour alone. */
   badge: string
   variant: 'owner' | 'client'
   items: SidebarItem[]

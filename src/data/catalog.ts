@@ -1,8 +1,7 @@
 import type { Lang } from '../i18n/messages'
 import type { EventType } from '../types'
 
-// Packages (prices, minimum hours, features) live in the database: tables packages +
-// package_features, served by GET /api/packages. See server/packages.js and usePackages().
+// Packages are stored in the database (GET /api/packages).
 
 export const eventTypes: EventType[] = [
   {

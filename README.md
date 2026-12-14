@@ -1,116 +1,85 @@
 # Clicksy
 
-موقع حجز طواقم تصوير المناسبات. العميل يتصفح الباقات ويحجز، وصاحب الاستوديو يدير الحجوزات من لوحة خاصة. الموقع بالعربي والإنجليزي.
+A booking website for event photography crews. Clients browse packages and book a session; the studio owner manages bookings from an admin dashboard. The site is available in Arabic and English.
 
-الموقع المنشور: https://clicksy-v1a0.onrender.com
+Live site: https://clicksy-v1a0.onrender.com
 
 ```
-المتصفح (React)  ──/api──►  server/ (Express)  ──►  TiDB Cloud (قاعدة clicksy)
-                                   └──────────►  Brevo (رموز الدخول وإشعارات الحجز)
+Browser (React)  --/api-->  Express server  -->  TiDB Cloud (MySQL-compatible)
+                                  \-------->  Brevo (sign-in codes and booking emails)
 ```
 
-## التقنيات
+## Technologies
 
-| الجزء | الأدوات |
+| Part | Tools |
 |---|---|
-| الواجهة | React 19 + TypeScript، Vite، React Router |
-| الخادم | Node.js (22.18 أو أحدث)، Express 5 |
-| قاعدة البيانات | TiDB Cloud Starter (متوافقة مع MySQL)، مكتبة mysql2، اتصال مشفّر TLS |
-| الحماية | bcrypt لكلمات المرور، رمز من 6 أرقام بالبريد (HMAC)، جلسات بكوكي HttpOnly |
-| البريد | Brevo (HTTPS API)، أو SMTP مثل Gmail كبديل |
-| الاستضافة | Render (الخطة المجانية) |
+| Frontend | React 19, TypeScript, Vite, React Router |
+| Backend | Node.js 22.18+, Express 5 |
+| Database | TiDB Cloud Starter (MySQL-compatible), `mysql2`, TLS connection |
+| Security | bcrypt passwords, 6-digit email codes (stored as HMAC), HttpOnly session cookies |
+| Email | Brevo HTTPS API, or SMTP as a fallback |
+| Hosting | Render |
 
-## هيكل المشروع
+## Database
 
-```
-src/                الواجهة
-  App.tsx           الصفحات والروابط
-  api.ts            كل طلبات الواجهة إلى الخادم
-  pages/            الرئيسية، الباقات، الحجز، الدخول، لوحة العميل، لوحة الإدارة، المساعدة
-  components/       الأجزاء المشتركة (القائمة، التذييل، المساعد…)
-  context/          بيانات مشتركة: المستخدم، الحجوزات، الباقات، اللغة
-  data/             أنواع المناسبات، فحص أخطاء البريد، شرط كلمة المرور
-  i18n/messages.ts  كل نصوص الموقع بالعربي والإنجليزي
-server/             الخادم
-  index.js          نقطة التشغيل: يتصل بقاعدة البيانات ثم يفتح المنفذ
-  app.js            كل مسارات /api
-  config.js         يقرأ الإعدادات من .env أو من متغيرات Render
-  db.js             الاتصال بقاعدة البيانات وإنشاء الجداول الناقصة
-  auth.js           التسجيل، الدخول، رمز البريد، الجلسات، الصلاحيات
-  bookings.js       الحجوزات ولوحة الإدارة
-  packages.js       الباقات من قاعدة البيانات
-  mailer.js         رسائل البريد
-  schema.sql        تعريف الجداول الستة
-  seed-packages.*   الباقات الثلاث ومميزاتها (npm run db:seed)
-  team-views.*      Views للقراءة لحساب الفريق في Workbench
-  setup-root.sql    (اختياري) تجهيز MySQL محلي بدل TiDB
-  smoke-test.js     اختبار شامل (npm run test:db)
-certs/              شهادة TiDB لاتصال MySQL Workbench
-```
+Six tables, defined in `server/schema.sql`. The server creates any missing table on start and never drops data.
 
-## قاعدة البيانات
-
-ستة جداول في `server/schema.sql`، ينشئها الخادم تلقائيًا إذا كانت ناقصة (لا يحذف شيئًا):
-
-| الجدول | المحتوى |
+| Table | Contents |
 |---|---|
-| `users` | الحسابات: الاسم، البريد، الجوال، بصمة كلمة المرور، الدور (`user` أو `admin`) |
-| `email_codes` | رموز الدخول (محفوظة كـ HMAC، صالحة 10 دقائق) |
-| `sessions` | جلسات الدخول (بصمة الرمز فقط، صالحة 7 أيام) |
-| `packages` | الباقات: سعر الساعة وأقل عدد ساعات |
-| `package_features` | مميزات كل باقة بالعربي والإنجليزي |
-| `bookings` | الحجوزات: العميل، الباقة، التاريخ، الساعات، السعر الإجمالي، الحالة |
+| `users` | Accounts: name, email, phone, bcrypt password hash, role (`user` or `admin`) |
+| `email_codes` | Sign-in codes (HMAC only, valid 10 minutes) → `users` |
+| `sessions` | Signed-in browsers (token hash only, valid 7 days) → `users` |
+| `packages` | Packages: price per hour and minimum hours |
+| `package_features` | Features of each package in both languages → `packages` |
+| `bookings` | Bookings: client, package, date, hours, total price, status → `users`, `packages` |
 
-حساب الفريق `clicksy_team` في MySQL Workbench يقرأ من Views بدون كلمات المرور أو الرموز (`server/team-views.sql`)، ويضيف ويعدّل الحجوزات ولا يحذف. الاتصال يستخدم الشهادة `certs/tidb-ca-isrg-root-x2.pem` مع SSL "Require and Verify Identity".
+Deleting a user also deletes their codes, sessions and bookings (`ON DELETE CASCADE`). A package that has bookings cannot be deleted (`ON DELETE RESTRICT`); it is hidden with `is_active = 0` instead.
 
-## التشغيل محليًا
+The team's MySQL Workbench account (`clicksy_team`) reads through views that leave out the hash columns (`server/team-views.sql`). It connects with SSL using `certs/tidb-ca-isrg-root-x2.pem`.
 
-1. انسخوا `.env.example` باسم `.env` وعبّئوا القيم:
-   - قاعدة البيانات: `DB_HOST` و`DB_PORT` و`DB_USER` و`DB_PASSWORD` من زر Connect في TiDB Cloud، و`DB_NAME=clicksy` و`DB_SSL=true`.
-   - صاحب العمل: `OWNER_EMAIL` و`OWNER_PASSWORD`.
-   - البريد: `BREVO_API_KEY` و`MAIL_FROM`. بدونها تُطبع الرموز في الطرفية بدل إرسالها.
-2. شغّلوا:
+## Setup
+
+1. Create a `.env` file in the project folder with these settings:
+
+   | Variable | Value |
+   |---|---|
+   | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` | From the TiDB Cloud "Connect" dialog |
+   | `DB_NAME` | `clicksy` |
+   | `DB_SSL` | `true` (leave empty for a local MySQL server) |
+   | `OWNER_NAME`, `OWNER_EMAIL`, `OWNER_PASSWORD` | The admin account, created on first start |
+   | `MAIL_PROVIDER`, `MAIL_FROM`, `BREVO_API_KEY` | Email settings. Without them, codes are printed in the terminal |
+   | `NODE_ENV` | `production` on Render |
+   | `CODE_SECRET` | Optional key for hashing email codes |
+
+2. Install and run:
+
    ```bash
    npm install
-   npm run db:seed -- --yes   # مرة واحدة: الجداول والباقات
+   npm run db:seed -- --yes   # once: tables and packages
    npm run dev
    ```
-3. افتحوا http://localhost:5173
 
-لاستخدام MySQL محلي بدل TiDB: شغّلوا `server/setup-root.sql` مرة واحدة بحساب root، واتركوا `DB_SSL` فارغًا.
+3. Open http://localhost:5173
 
-## الدخول والأدوار
+For a local MySQL server instead of TiDB, run `server/setup-root.sql` once as root.
 
-| الدور | كيف |
+## Commands
+
+| Command | Purpose |
 |---|---|
-| **صاحب العمل** | البريد وكلمة المرور من الإعدادات ← رمز من 6 أرقام بالبريد ← لوحة الإدارة `/admin` |
-| **عميل** | «إنشاء حساب» ← رمز بالبريد ← لوحة العميل `/dashboard`. كلمة المرور الجديدة بلا مسافات و6 أحرف على الأقل |
+| `npm run dev` | Frontend (5173) and API server (4000) together |
+| `npm run build` | Type-check and build the site into `dist/` |
+| `npm start` | Run the server, which also serves the built site |
+| `npm run test:db` | End-to-end test against the database; deletes only its own test data |
+| `npm run db:seed` | Dry run; add `-- --yes` to insert the packages |
+| `npm run lint` | Lint the code |
 
-الصلاحيات تُفحص في الخادم (`requireUser` و`requireOwner`)، والواجهة توجّه كل دور لصفحته فقط.
+## Deployment (Render)
 
-## الأوامر
-
-| الأمر | الوظيفة |
-|---|---|
-| `npm run dev` | الواجهة (5173) + الخادم (4000) معًا |
-| `npm run build` | فحص الأنواع وبناء الموقع في `dist/` |
-| `npm start` | تشغيل الخادم مع الموقع المبني على http://localhost:4000 |
-| `npm run test:db` | اختبار شامل: تسجيل، رمز، دخول، حجز، صلاحيات، لوحة الإدارة. يحذف بيانات التجربة فقط |
-| `npm run db:seed` | تجربة بدون تغيير، و`-- --yes` لإضافة الباقات |
-| `npm run lint` | فحص الكود |
-| `node server/team-views.js` | إنشاء أو تحديث Views الفريق |
-
-## النشر (مجاني): Render + TiDB Cloud Starter + Brevo
-
-| | القيمة |
+| Setting | Value |
 |---|---|
 | Build Command | `npm ci --include=dev && npm run build` |
 | Start Command | `npm start` |
 | Health Check Path | `/api/health` |
-| Instance Type | **Free** |
 
-متغيرات البيئة في Render (بدون `PORT`، Render يحدده بنفسه):
-`NODE_ENV=production` · `DB_HOST` · `DB_PORT=4000` · `DB_USER` · `DB_PASSWORD` · `DB_NAME=clicksy` · `DB_SSL=true` ·
-`OWNER_NAME` · `OWNER_EMAIL` · `OWNER_PASSWORD` · `MAIL_PROVIDER=brevo` · `BREVO_API_KEY` · `MAIL_FROM`
-
-الأسرار (`.env`) والنسخ الاحتياطية (`backups/`) وبيانات حساب الفريق لا تُرفع إلى GitHub أبدًا (انظروا `.gitignore`).
+Environment variables are set in Render's dashboard. Secrets (`.env`), backups and team credentials are never committed (see `.gitignore`).

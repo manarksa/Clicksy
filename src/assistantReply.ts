@@ -112,7 +112,6 @@ function recommend(packages: Package[], slots: Slots, t: Messages, lang: Lang) {
   }
 }
 
-/** packages: the active packages from the database, in the current language (cheapest first). */
 export function assistantTurn(
   raw: string,
   slots: Slots,

@@ -29,7 +29,6 @@ dist-ssr
 # Database backups (customer data — never commit)
 backups/
 .env.*
-!.env.example
 
 # Shared team database login (clicksy_team) — never commit
 team-db-credentials.txt

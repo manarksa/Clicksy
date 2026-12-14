@@ -1,8 +1,5 @@
--- Clicksy tables. Safe to run again: CREATE TABLE IF NOT EXISTS never drops or empties anything.
--- The server runs this automatically on start. Package rows live in seed-packages.sql
--- (npm run db:seed), so they are not re-inserted on every start.
--- Order matters: a table is created after every table it references.
-
+-- Clicksy tables, created by the server on start. Safe to run again (IF NOT EXISTS).
+-- Each table comes after the tables it references. Package rows: seed-packages.sql.
 
 -- Everyone who can sign in. role = 'admin' is the studio owner.
 CREATE TABLE IF NOT EXISTS users (
@@ -16,11 +13,11 @@ CREATE TABLE IF NOT EXISTS users (
   created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 6-digit codes sent by email at sign-in / sign-up.
+-- 6-digit codes sent by email at sign-in and sign-up.
 CREATE TABLE IF NOT EXISTS email_codes (
   id         INT AUTO_INCREMENT PRIMARY KEY,
   user_id    INT        NOT NULL,
-  code_hash  CHAR(64)   NOT NULL,                 -- sha256 of the code
+  code_hash  CHAR(64)   NOT NULL,                 -- HMAC of the code, never the code
   expires_at DATETIME   NOT NULL,
   attempts   INT        NOT NULL DEFAULT 0,
   used       TINYINT(1) NOT NULL DEFAULT 0,
@@ -36,20 +33,19 @@ CREATE TABLE IF NOT EXISTS sessions (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
--- Photography packages. Pricing is per hour with a minimum number of hours.
--- The package name is the same in Arabic and English; descriptions are per language.
+-- Photography packages: price per hour with a minimum number of hours.
 CREATE TABLE IF NOT EXISTS packages (
-  package_id     VARCHAR(40)      NOT NULL PRIMARY KEY,       -- e.g. 'essential' (used in URLs and bookings)
+  package_id     VARCHAR(40)      NOT NULL PRIMARY KEY,       -- e.g. 'essential'
   name           VARCHAR(80)      NOT NULL,
   description_en VARCHAR(255)     NOT NULL,
   description_ar VARCHAR(255)     NOT NULL,
   price          INT UNSIGNED     NOT NULL COMMENT 'SAR per hour',
   duration       TINYINT UNSIGNED NOT NULL COMMENT 'minimum hours',
   is_popular     TINYINT(1)       NOT NULL DEFAULT 0,          -- "Most booked" badge
-  is_active      TINYINT(1)       NOT NULL DEFAULT 1           -- 0 = hidden and not bookable (never delete a booked package)
+  is_active      TINYINT(1)       NOT NULL DEFAULT 1           -- 0 = hidden and not bookable
 );
 
--- What each package includes (one package → many features), shown in sort_order.
+-- What each package includes (one package, many features).
 CREATE TABLE IF NOT EXISTS package_features (
   feature_id      INT AUTO_INCREMENT PRIMARY KEY,
   package_id      VARCHAR(40)      NOT NULL,
@@ -61,8 +57,7 @@ CREATE TABLE IF NOT EXISTS package_features (
     ON DELETE CASCADE ON UPDATE CASCADE
 );
 
--- A booking keeps the price agreed at booking time (total_price) and, for now, a copy of the
--- package name (package_name) so older app versions keep working; the package itself is the FK.
+-- total_price is fixed at booking time; package_name is a copy kept for display.
 CREATE TABLE IF NOT EXISTS bookings (
   id                INT AUTO_INCREMENT PRIMARY KEY,
   user_id           INT          NOT NULL,

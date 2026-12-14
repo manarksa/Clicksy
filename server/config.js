@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 
-// Which env file to read: `--env <file>` on the command line, else ENV_FILE, else .env.
-// Variables already set by the host (Render) always win over the file.
+// Settings file: `--env <file>`, else ENV_FILE, else .env. Variables already set (Render) win.
 const flag = process.argv.indexOf('--env')
 export const envFile = flag > 0 ? process.argv[flag + 1] : process.env.ENV_FILE || '.env'
 if (existsSync(envFile)) process.loadEnvFile(envFile)
@@ -17,8 +16,7 @@ function parseAddress(value) {
 
 const from = env.MAIL_FROM || env.SMTP_USER || 'Clicksy <no-reply@clicksy.local>'
 
-// A host with a private certificate authority needs its CA file (TiDB Cloud does not).
-// Fail loudly if the path is wrong, instead of a vague "self-signed certificate" error later.
+// Fail early if DB_SSL_CA points to a missing file.
 if (on(env.DB_SSL) && env.DB_SSL_CA && !existsSync(env.DB_SSL_CA)) {
   console.error(`✗ DB_SSL_CA points to "${env.DB_SSL_CA}", but that file does not exist.`)
   process.exit(1)
@@ -26,9 +24,9 @@ if (on(env.DB_SSL) && env.DB_SSL_CA && !existsSync(env.DB_SSL_CA)) {
 
 export const config = {
   port: Number(env.PORT || 4000),
-  /** READ_ONLY=true pauses every change (sign-up, sign-in, booking) — used while moving databases. */
+  // Maintenance mode: pauses sign-ups, sign-ins and bookings.
   readOnly: on(env.READ_ONLY),
-  /** Optional key for hashing email codes (see auth.js). Unset = derived from DB_PASSWORD. */
+  // Optional key for email-code hashes; derived from DB_PASSWORD when empty.
   codeSecret: env.CODE_SECRET || '',
   production: env.NODE_ENV === 'production',
   db: {
@@ -37,12 +35,12 @@ export const config = {
     user: env.DB_USER || 'root',
     password: env.DB_PASSWORD || '',
     database: env.DB_NAME || 'clicksy',
-    // TiDB Cloud (and most hosted MySQL) only accepts encrypted connections.
+    // TiDB Cloud accepts only encrypted connections.
     ssl: on(env.DB_SSL)
       ? {
           minVersion: 'TLSv1.2',
           rejectUnauthorized: true,
-          verifyIdentity: true, // also check the certificate is for DB_HOST (mysql2 skips this by default)
+          verifyIdentity: true, // also check that the certificate matches DB_HOST
           ...(env.DB_SSL_CA ? { ca: readFileSync(env.DB_SSL_CA) } : {}),
         }
       : undefined,
@@ -53,7 +51,7 @@ export const config = {
     password: env.OWNER_PASSWORD || '',
   },
   mail: {
-    /** brevo (HTTPS API) | smtp (e.g. Gmail) | console (print in terminal). Auto-detected if empty. */
+    // brevo | smtp | console (print only). Picked automatically when empty.
     provider: (env.MAIL_PROVIDER || (env.BREVO_API_KEY ? 'brevo' : env.SMTP_USER ? 'smtp' : 'console')).toLowerCase(),
     from,
     sender: parseAddress(from),
@@ -63,7 +61,7 @@ export const config = {
     port: Number(env.SMTP_PORT || 465),
     user: env.SMTP_USER || '',
     pass: env.SMTP_PASS || '',
-    /** MAIL_DISABLED=1 prints emails instead of sending (used by tests). */
+    // Print emails instead of sending them (tests).
     disabled: on(env.MAIL_DISABLED),
   },
 }

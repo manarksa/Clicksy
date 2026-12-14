@@ -12,7 +12,7 @@ type PackagesValue = {
 
 const PackagesContext = createContext<PackagesValue | null>(null)
 
-/** Loads the packages (and their features) once from /api/packages — the database is the source. */
+/** Loads the packages and their features once from /api/packages. */
 export function PackagesProvider({ children }: { children: ReactNode }) {
   const { lang } = useI18n()
   const [records, setRecords] = useState<PackageRecord[]>([])
@@ -27,7 +27,7 @@ export function PackagesProvider({ children }: { children: ReactNode }) {
       .catch(() => setStatus('error'))
   }, [])
 
-  useEffect(load, [load]) // status starts as 'loading'
+  useEffect(load, [load])
 
   const reload = useCallback(() => {
     setStatus('loading')

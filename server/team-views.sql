@@ -1,8 +1,6 @@
--- Read-only views for the shared MySQL Workbench account (clicksy_team).
--- Views are not tables: they hold no data of their own, they show safe columns of the six tables.
--- Never exposed here: users.password_hash, sessions.token_hash, email_codes.code_hash.
--- TiDB has no column-level privileges, so this is how the team reads users, sessions and codes.
--- Run as the database owner:  node server/team-views.js   (safe to run again: CREATE OR REPLACE)
+-- Read-only views for the team's Workbench account (clicksy_team), without the hash columns.
+-- TiDB has no column-level privileges, so views hide password_hash, token_hash and code_hash.
+-- Run with: node server/team-views.js (safe to run again).
 
 
 -- Clients and the owner, without the password hash.

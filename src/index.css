@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap');
 
-/* الألوان الأساسية — غيّري الباليت من هنا فقط */
+/* Colour palette */
 :root {
   --bg: #fbf6f2;
   --surface: #ffffff;
@@ -34,7 +34,7 @@ html {
   scroll-behavior: smooth;
 }
 
-/* الصفحة */
+/* Page */
 body {
   margin: 0;
   font-family: var(--font-body);
@@ -111,7 +111,7 @@ img {
   border: 0;
 }
 
-/* الشعار */
+/* Logo */
 .logo {
   display: inline-flex;
   align-items: center;
@@ -163,7 +163,7 @@ img {
   font-size: 1.6rem;
 }
 
-/* الأزرار */
+/* Buttons */
 .btn,
 .btn-outline {
   display: inline-flex;
@@ -237,7 +237,7 @@ a.btn:hover {
   background: var(--blush);
 }
 
-/* الـ Header */
+/* Header */
 .header {
   position: sticky;
   top: 0;
@@ -293,7 +293,7 @@ a.btn:hover {
   color: var(--plum);
 }
 
-/* قسم الـ Hero */
+/* Hero */
 .hero {
   position: relative;
   min-height: min(92vh, 820px);
@@ -412,7 +412,7 @@ a.btn:hover {
   color: var(--text);
 }
 
-/* خط صغير تحت عنوان الـ Hero */
+/* Hero underline */
 .hero h1::after {
   content: '';
   display: block;
@@ -520,7 +520,7 @@ a.btn:hover {
   color: var(--muted);
 }
 
-/* بطاقات الباقات */
+/* Package cards */
 .package-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -626,7 +626,7 @@ html[dir='rtl'] .badge {
   font-weight: 700;
 }
 
-/* قسم How it works */
+/* How it works */
 .how .steps {
   list-style: none;
   margin: 0;
@@ -662,7 +662,7 @@ html[dir='rtl'] .badge {
   color: var(--muted);
 }
 
-/* قسم الـ CTA */
+/* CTA */
 .cta-band {
   margin: 1rem 1.5rem 0;
   border-radius: 28px;
@@ -699,7 +699,7 @@ html[dir='rtl'] .badge {
   color: var(--bordeaux);
 }
 
-/* الـ Footer */
+/* Footer */
 .footer {
   margin-top: auto;
   background: var(--bordeaux);
@@ -756,7 +756,7 @@ html[dir='rtl'] .badge {
   color: var(--blush);
 }
 
-/* صفحة الحجز */
+/* Booking page */
 .book-page {
   max-width: 1180px;
   margin: 0 auto;
@@ -929,7 +929,7 @@ html[dir='rtl'] .badge {
   color: var(--plum);
 }
 
-/* حقول الإدخال */
+/* Inputs */
 .details-form input,
 .details-form textarea,
 .auth-form input,
@@ -972,7 +972,7 @@ html[dir='rtl'] .badge {
   color: var(--danger);
 }
 
-/* بطاقة LIVE ESTIMATE */
+/* Live estimate card */
 .quote-card {
   position: sticky;
   top: 5.5rem;
@@ -1033,7 +1033,7 @@ html[dir='rtl'] .badge {
   text-decoration: underline;
 }
 
-/* صفحة تسجيل الدخول */
+/* Sign-in page */
 .auth-page {
   flex: 1;
   display: grid;
@@ -1100,7 +1100,7 @@ html[dir='rtl'] .badge {
   font-weight: 700;
 }
 
-/* لوحة التحكم */
+/* Dashboard */
 .dash-shell {
   min-height: 100vh;
   display: grid;
@@ -1619,7 +1619,7 @@ th {
 }
 
 
-/* ═══════════ Polish layer — depth, motion, and new components ═══════════ */
+/* Depth, motion and extra components */
 :root {
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ring: 0 0 0 3px rgba(232, 180, 190, 0.45);
@@ -2423,7 +2423,7 @@ html[dir='rtl'] .sidebar-link.active {
   animation: pulse-bg 1.2s ease-in-out infinite;
 }
 
-/* ═══════════ Owner vs client desks ═══════════ */
+/* Owner and client desks */
 
 /* Role badges: text + shape, never colour alone */
 .role-badge {
@@ -2786,7 +2786,7 @@ html[dir='rtl'] .console-title {
   }
 }
 
-/* التجاوب مع الشاشات الصغيرة */
+/* Small screens */
 @media (max-width: 980px) {
   .nav-inner {
     flex-wrap: wrap;
@@ -2860,7 +2860,7 @@ html[dir='rtl'] .console-title {
   }
 }
 
-/* احترام من يفضّل تقليل الحركة */
+/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .flash-bloom,
   .intro-skip-wrap {

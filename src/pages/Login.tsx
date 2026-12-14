@@ -72,7 +72,7 @@ export function Login() {
     setError('')
     setNotice('')
     setSuggestion(null)
-    // Catch gamil.com / gmail.con before the code is sent to an address that cannot receive it.
+    // Catch typos such as gamil.com before the code is sent.
     const fixed = mode === 'register' ? suggestEmail(email) : null
     if (fixed) {
       setError('emailTypo')

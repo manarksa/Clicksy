@@ -1,14 +1,8 @@
-/**
- * Real end-to-end check against your MySQL:  npm run test:db
- *
- * Starts the real API, then — through HTTP like the website does — creates a test client,
- * signs in with an email code, saves a booking, reads it back, and checks the rows in MySQL.
- * Emails are printed instead of sent. At the end it deletes ONLY the test client it created
- * (and that client's codes, sessions, and booking). Nothing else is touched.
- */
+// End-to-end test (npm run test:db): drives the real API over HTTP and checks the rows in MySQL.
+// Emails are printed, not sent. At the end it deletes only the test accounts it created.
 
 const { config } = await import('./config.js')
-config.mail.disabled = true // print emails instead of sending them during the test
+config.mail.disabled = true
 const db = await import('./db.js')
 try {
   await db.initDb()
@@ -16,7 +10,7 @@ try {
   console.error(`\n✗ MySQL: ${db.explainDbError(err)}\n`)
   process.exit(1)
 }
-const { pool } = db // set by initDb()
+const { pool } = db
 const { createApp } = await import('./app.js')
 const { codeHash } = await import('./auth.js')
 const { default: bcrypt } = await import('bcryptjs')
@@ -45,7 +39,7 @@ function client() {
   }
 }
 
-/** The real code was emailed (printed). The test swaps in a known one so it can type it. */
+// The real code was only printed, so the test stores a known one in its place.
 async function setKnownCode(userId, code = '123456') {
   await pool.query('UPDATE email_codes SET code_hash = ? WHERE user_id = ? AND used = 0', [codeHash(code), userId])
   return code
@@ -156,7 +150,7 @@ try {
     check(r.data.bookings?.some((b) => b.id === bookingId && b.packageName === 'Signature'), "owner sees the client's booking and package")
     r = await o('/clients')
     check(r.data.clients?.some((x) => x.email === email && x.bookingCount === 1), 'owner sees the client list')
-    // Three identical confirms at once (double click / retry): only one may change the row and email.
+    // Three identical confirms at once: only one may change the row and send an email.
     const many = await Promise.all(
       [1, 2, 3].map(() => o(`/bookings/${bookingId}`, { method: 'PATCH', body: { status: 'confirmed' } })),
     )
@@ -176,7 +170,7 @@ try {
   console.error('\n✗ Test crashed:', err.message)
 } finally {
   for (const id of [testUserId, legacyUserId].filter(Boolean)) {
-    // Children first, so cleanup is complete even where foreign keys are not enforced.
+    // Delete child rows first.
     for (const table of ['bookings', 'email_codes', 'sessions']) {
       await pool.query(`DELETE FROM ${table} WHERE user_id = ?`, [id])
     }

@@ -15,13 +15,8 @@ const RESEND_SECONDS = 60
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex')
 
-/**
- * Email codes have only 6 digits, so a plain sha256 could be reversed by trying all million.
- * A keyed hash (HMAC) with a server-only key makes the stored value useless to anyone who can
- * read the email_codes table (e.g. the team in MySQL Workbench). Key: CODE_SECRET if set,
- * otherwise derived from the database password (both only on the server). Changing the key only
- * invalidates codes that are still waiting (they last 10 minutes): the client asks for a new one.
- */
+// A 6-digit code has only a million values, so a plain hash could be reversed by trying them all.
+// An HMAC with a server-only key keeps the stored value useless to anyone who can read the table.
 const CODE_KEY = createHash('sha256').update(`clicksy-email-code|${config.codeSecret || config.db.password}`).digest()
 export const codeHash = (code) => createHmac('sha256', CODE_KEY).update(String(code)).digest('hex')
 const normEmail = (value) => String(value ?? '').trim().toLowerCase()
@@ -37,7 +32,7 @@ export function publicUser(row) {
   }
 }
 
-/** Tiny in-memory limiter: at most `max` hits per key per window. */
+// In-memory rate limit: at most `max` hits per key per window.
 const hits = new Map()
 function limited(key, max = 10, windowMs = 15 * 60 * 1000) {
   const now = Date.now()
@@ -71,7 +66,7 @@ function setSessionCookie(res, token) {
   res.setHeader('Set-Cookie', parts.join('; '))
 }
 
-/** Attaches req.user when the session cookie is valid. */
+// Sets req.user when the session cookie is valid.
 export async function loadUser(req, _res, next) {
   try {
     const token = readCookie(req, COOKIE)
@@ -112,7 +107,7 @@ async function issueCode(user) {
     await codeEmail(user.email, user.name, code)
     return true
   } catch {
-    return false // logged by the mailer; the route answers 'mailFailed'
+    return false
   }
 }
 
@@ -126,7 +121,7 @@ authRouter.post('/register', async (req, res) => {
 
   if (!name || !email) return res.status(400).json({ error: 'required' })
   if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'badEmail' })
-  // gamil.com, gmail.con … : the code would go nowhere (or to a stranger's look-alike domain).
+  // Catch typos such as gamil.com before the code is sent to the wrong domain.
   const suggestion = suggestEmail(email)
   if (suggestion) return res.status(400).json({ error: 'emailTypo', suggestion })
   if (hasSpace(password)) return res.status(400).json({ error: 'passwordSpaces' })
@@ -140,7 +135,7 @@ authRouter.post('/register', async (req, res) => {
   const hash = await bcrypt.hash(password, 12)
   let user
   if (existing) {
-    // Never verified: let them retry sign-up with fresh details.
+    // Never verified: allow signing up again with new details.
     await pool.query('UPDATE users SET name = ?, phone = ?, password_hash = ? WHERE id = ?', [
       name,
       phone,
@@ -163,7 +158,7 @@ authRouter.post('/login', async (req, res) => {
   const email = normEmail(req.body.email)
   const password = String(req.body.password ?? '')
   if (!email || !password) return res.status(400).json({ error: 'required' })
-  // No space check here on purpose: accounts created before the sign-up rule keep working.
+  // No space check here, so existing passwords that contain spaces still work.
   if (limited(`login:${email}`) || limited(`login-ip:${req.ip}`, 30)) {
     return res.status(429).json({ error: 'tooMany' })
   }
@@ -197,8 +192,7 @@ authRouter.post('/verify', async (req, res) => {
   if (entry.expired) return res.status(400).json({ error: 'expired' })
   if (entry.attempts >= MAX_CODE_ATTEMPTS) return res.status(429).json({ error: 'tooMany' })
 
-  // A code sent by the previous version (plain sha256) still works until it expires (10 minutes),
-  // so nobody waiting for a code during a deploy is locked out. New codes are always keyed hashes.
+  // Codes stored as a plain sha256 (older format) are still accepted until they expire.
   const matches = entry.code_hash === codeHash(code) || entry.code_hash === sha256(code)
   if (!matches) {
     await pool.query('UPDATE email_codes SET attempts = attempts + 1 WHERE id = ?', [entry.id])
@@ -225,7 +219,7 @@ authRouter.post('/resend', async (req, res) => {
   const user = users[0]
   if (!user) return res.json({ ok: true })
 
-  // Only resend when this person already passed the password step recently.
+  // Resend only if the password step was passed in the last 30 minutes.
   const [codes] = await pool.query(
     `SELECT TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age FROM email_codes
      WHERE user_id = ? AND created_at > NOW() - INTERVAL 30 MINUTE

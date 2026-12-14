@@ -13,7 +13,7 @@ import type { Booking, BookingStatus, User } from '../types'
 
 const STATUSES: BookingStatus[] = ['pending', 'confirmed', 'completed', 'cancelled']
 
-/* ── Success toast shared by every owner screen ─────────────────────────── */
+// Success toast shared by the owner screens
 
 const ToastContext = createContext<(message: string) => void>(() => {})
 
@@ -44,7 +44,7 @@ function ToastHost({ children }: { children: ReactNode }) {
   )
 }
 
-/* ── Actions on one booking ─────────────────────────────────────────────── */
+// Actions on one booking
 
 type Busy = null | 'confirm' | 'status' | 'cancel' | 'delete'
 
@@ -202,7 +202,7 @@ function Spinner({ label }: { label: string }) {
   )
 }
 
-/* ── Screens ────────────────────────────────────────────────────────────── */
+// Screens
 
 function AdminOverview() {
   const { bookings } = useBookings()

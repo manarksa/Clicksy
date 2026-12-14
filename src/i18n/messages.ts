@@ -726,8 +726,7 @@ export function formatDate(iso: string, lang: Lang) {
   })
 }
 
-/** Saved only when a visitor picks a language. (The old 'clicksy_lang' key was written on every
- * visit, so it is ignored: it does not tell us anyone actually chose Arabic.) */
+/** Saved only when a visitor picks a language. */
 export const LANG_KEY = 'clicksy_language'
 
 export function readStoredLang(): Lang {
@@ -737,7 +736,7 @@ export function readStoredLang(): Lang {
   } catch {
     /* Storage can be blocked. */
   }
-  return 'en' // default for everyone without a saved choice, whatever the browser language
+  return 'en' // default when no language was chosen
 }
 
 export function fill(template: string, values: Record<string, string | number>) {

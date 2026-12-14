@@ -59,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string): Promise<Result> => {
     if (!email.trim() || !password) return { ok: false, error: 'required' }
-    // Sign-in accepts any existing password as typed; only new passwords may not contain spaces.
+    // No space check: existing passwords that contain spaces still work.
     const r = await attempt(() => api('/auth/login', { body: { email, password } }))
     return r.ok ? { ok: true } : r
   }, [])

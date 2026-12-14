@@ -4,10 +4,10 @@ import mysql from 'mysql2/promise'
 import { config } from './config.js'
 
 export let pool
-/** e.g. "MySQL 8.0.46" or "TiDB v8.5.0" — set by initDb(). */
+// e.g. "TiDB v8.5.3", set by initDb().
 export let dbFlavor = ''
 
-/** Columns the code relies on. Used to spot an older/different table instead of failing later. */
+// Columns the code relies on, checked at start.
 const REQUIRED = {
   users: ['id', 'name', 'email', 'phone', 'password_hash', 'role', 'email_verified', 'created_at'],
   email_codes: ['id', 'user_id', 'code_hash', 'expires_at', 'attempts', 'used', 'created_at'],
@@ -20,7 +20,7 @@ const REQUIRED = {
   ],
 }
 
-/** A connection pool that also suits cloud databases that drop idle connections. */
+// Keep-alive settings suit cloud databases that drop idle connections.
 export function createDbPool(db = config.db) {
   return mysql.createPool({
     ...db,
@@ -35,13 +35,13 @@ export function createDbPool(db = config.db) {
   })
 }
 
-/** Creates missing tables (CREATE TABLE IF NOT EXISTS — never drops or empties anything). */
+// Creates missing tables only; never drops or empties anything.
 export async function applySchema(target) {
   await runSqlFile(target, 'schema.sql')
   await checkColumns(target)
 }
 
-/** Runs every statement of a .sql file next to this one (statements end with ";" at line end). */
+// Runs each statement of a .sql file in this folder (statements end with ";" at line end).
 export async function runSqlFile(target, name) {
   const text = readFileSync(new URL(`./${name}`, import.meta.url), 'utf8')
   const statements = text
@@ -59,16 +59,13 @@ export async function describeServer(target) {
   return tidb ? `TiDB ${tidb[1]}` : `MySQL ${row.v}`
 }
 
-/**
- * Connects to DB_NAME, creates any missing tables, checks the columns,
- * then makes sure the owner account exists.
- */
+// Connects, creates missing tables, checks the columns and makes sure the owner account exists.
 export async function initDb() {
   pool = createDbPool()
   if (config.readOnly) guardReadOnly(pool)
   dbFlavor = await describeServer(pool)
   if (config.readOnly) {
-    // Maintenance: only check the tables, never create or change anything (not even the owner).
+    // Maintenance mode: check the tables but write nothing.
     await checkColumns(pool)
   } else {
     await applySchema(pool)
@@ -78,15 +75,12 @@ export async function initDb() {
   activePackages = Number(active.n)
 }
 
-/** Bookable packages found at start (0 = run `npm run db:seed`). Set by initDb(). */
+// Active packages found at start (0 means: run npm run db:seed).
 export let activePackages = 0
 
 const READ_SQL = /^\s*(SELECT|SHOW|DESCRIBE|DESC|EXPLAIN|WITH)\b/i
 
-/**
- * READ_ONLY safety net under the routes: any statement that is not a read fails, whichever code
- * sends it. MySQL also enforces it in the database itself (TiDB does not support that).
- */
+// Maintenance mode safety net: any statement that is not a read throws.
 function guardReadOnly(target) {
   const block = (sql) => {
     const text = typeof sql === 'string' ? sql : sql?.sql
@@ -144,9 +138,9 @@ async function ensureOwner() {
     console.log('✓ Owner account created')
     return
   }
-  // The env settings are the source of truth for the owner: keep role and password in sync.
+  // OWNER_EMAIL / OWNER_PASSWORD are the source of truth for the owner account.
   const same = await bcrypt.compare(password, rows[0].password_hash)
-  if (same && rows[0].role === 'admin' && rows[0].email_verified) return // nothing to change
+  if (same && rows[0].role === 'admin' && rows[0].email_verified) return
   const hash = same ? rows[0].password_hash : await bcrypt.hash(password, 12)
   await pool.query(
     `UPDATE users SET role = 'admin', email_verified = 1, password_hash = ? WHERE id = ?`,
@@ -154,7 +148,7 @@ async function ensureOwner() {
   )
 }
 
-/** Turns database error codes into a next step the person can actually take. */
+// Turns database errors into a message that says what to fix.
 export function explainDbError(err, db = config.db) {
   const { host, port, user, database } = db
   switch (err.code) {
