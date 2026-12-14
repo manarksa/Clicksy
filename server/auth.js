@@ -4,6 +4,7 @@ import { Router } from 'express'
 import { config } from './config.js'
 import { pool } from './db.js'
 import { suggestEmail } from '../src/data/emailTypos.ts'
+import { hasSpace } from '../src/data/password.ts'
 import { codeEmail } from './mailer.js'
 
 const COOKIE = 'clicksy_session'
@@ -128,6 +129,7 @@ authRouter.post('/register', async (req, res) => {
   // gamil.com, gmail.con … : the code would go nowhere (or to a stranger's look-alike domain).
   const suggestion = suggestEmail(email)
   if (suggestion) return res.status(400).json({ error: 'emailTypo', suggestion })
+  if (hasSpace(password)) return res.status(400).json({ error: 'passwordSpaces' })
   if (password.length < 6) return res.status(400).json({ error: 'short' })
   if (limited(`reg:${req.ip}`)) return res.status(429).json({ error: 'tooMany' })
 
@@ -161,6 +163,7 @@ authRouter.post('/login', async (req, res) => {
   const email = normEmail(req.body.email)
   const password = String(req.body.password ?? '')
   if (!email || !password) return res.status(400).json({ error: 'required' })
+  // No space check here on purpose: accounts created before the sign-up rule keep working.
   if (limited(`login:${email}`) || limited(`login-ip:${req.ip}`, 30)) {
     return res.status(429).json({ error: 'tooMany' })
   }

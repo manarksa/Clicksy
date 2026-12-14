@@ -50,7 +50,7 @@ function layout(title, bodyHtml) {
       <h1 style="margin:0 0 14px;font-size:20px;color:#6b3a47">${title}</h1>
       ${bodyHtml}
     </div>
-    <p style="font-size:12px;color:#8a6a72;margin-top:18px">Clicksy Studio · Riyadh · Jeddah · Dammam</p>
+    <p style="font-size:12px;color:#8a6a72;margin-top:18px">Clicksy Studio · القصيم والرياض، المملكة العربية السعودية · Qassim &amp; Riyadh, Saudi Arabia</p>
   </div></body></html>`
 }
 

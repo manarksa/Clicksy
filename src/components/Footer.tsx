@@ -49,8 +49,9 @@ export function Footer() {
         <div>
           <h4>{t.footer.contact}</h4>
           <ul>
-            <li>hello@clicksy.com</li>
-            <li>+966 11 000 4455</li>
+            <li>
+              <a href="mailto:clicksy444@gmail.com">clicksy444@gmail.com</a>
+            </li>
             <li>{t.footer.cities}</li>
           </ul>
         </div>

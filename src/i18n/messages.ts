@@ -67,7 +67,7 @@ const en = {
     account: 'Account',
     contact: 'Contact',
     bookCrew: 'Book a crew',
-    cities: 'Riyadh · Jeddah · Dammam',
+    cities: 'Qassim & Riyadh, Saudi Arabia',
     rights: 'Clicksy Studio',
     tag: 'Shoot. Edit. Deliver.',
   },
@@ -188,6 +188,7 @@ const en = {
     signIn: 'Could not sign in.',
     register: 'Could not create account.',
     short: 'Password must be at least 6 characters.',
+    passwordSpaces: 'Passwords cannot contain spaces, including at the start or end. Please remove them and try again.',
   },
   status: {
     pending: 'Pending',
@@ -422,7 +423,7 @@ const ar: typeof en = {
     account: 'الحساب',
     contact: 'التواصل',
     bookCrew: 'احجزوا طاقمًا',
-    cities: 'الرياض · جدة · الدمام',
+    cities: 'القصيم والرياض، المملكة العربية السعودية',
     rights: 'Clicksy Studio',
     tag: 'تصوير. تعديل. تسليم.',
   },
@@ -543,6 +544,7 @@ const ar: typeof en = {
     signIn: 'تعذّر تسجيل الدخول.',
     register: 'تعذّر إنشاء الحساب.',
     short: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.',
+    passwordSpaces: 'كلمة المرور لا يمكن أن تحتوي على مسافات، ولا حتى في بدايتها أو نهايتها. احذفوا المسافات وحاولوا مجددًا.',
   },
   status: {
     pending: 'قيد المراجعة',

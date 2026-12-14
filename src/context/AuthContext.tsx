@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { api, errorCode } from '../api'
+import { hasSpace } from '../data/password'
 import type { User } from '../types'
 
 type Result = { ok: true; user?: User } | { ok: false; error: string }
@@ -58,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string): Promise<Result> => {
     if (!email.trim() || !password) return { ok: false, error: 'required' }
+    // Sign-in accepts any existing password as typed; only new passwords may not contain spaces.
     const r = await attempt(() => api('/auth/login', { body: { email, password } }))
     return r.ok ? { ok: true } : r
   }, [])
@@ -65,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback(
     async (data: { name: string; email: string; phone: string; password: string }): Promise<Result> => {
       if (!data.name.trim() || !data.email.trim()) return { ok: false, error: 'required' }
+      if (hasSpace(data.password)) return { ok: false, error: 'passwordSpaces' }
       if (data.password.length < 6) return { ok: false, error: 'short' }
       const r = await attempt(() => api('/auth/register', { body: data }))
       return r.ok ? { ok: true } : r

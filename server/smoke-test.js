@@ -19,6 +19,7 @@ try {
 const { pool } = db // set by initDb()
 const { createApp } = await import('./app.js')
 const { codeHash } = await import('./auth.js')
+const { default: bcrypt } = await import('bcryptjs')
 
 const server = createApp().listen(0)
 await new Promise((r) => server.once('listening', r))
@@ -53,13 +54,22 @@ async function setKnownCode(userId, code = '123456') {
 const email = `smoke-${Date.now()}@test.clicksy.local`
 const password = 'Sm0ke-test-pass'
 let testUserId = null
+const legacyEmail = `smoke-legacy-${Date.now()}@test.clicksy.local`
+let legacyUserId = null
 
 try {
   console.log(`\n${db.dbFlavor}: ${config.db.user}@${config.db.host}:${config.db.port}/${config.db.database}${config.db.ssl ? ' (TLS)' : ''}\n`)
 
   console.log('1) Create account')
   const c = client()
-  let r = await c('/auth/register', { body: { name: 'Smoke Test', email, phone: '+966500000001', password } })
+  let r
+  for (const bad of [' Sm0ke-test-pass', 'Sm0ke test-pass', 'Sm0ke-test-pass ']) {
+    r = await c('/auth/register', { body: { name: 'Smoke Test', email, phone: '+966500000001', password: bad } })
+    check(r.status === 400 && r.data.error === 'passwordSpaces', `password with a space refused at sign-up ("${bad}")`)
+  }
+  const [[none]] = await pool.query('SELECT COUNT(*) n FROM users WHERE email = ?', [email])
+  check(none.n === 0, 'nothing saved for a refused password')
+  r = await c('/auth/register', { body: { name: 'Smoke Test', email, phone: '+966500000001', password } })
   check(r.status === 200 && r.data.pending, 'register asks for an email code', `HTTP ${r.status}`)
   const [[row]] = await pool.query('SELECT * FROM users WHERE email = ?', [email])
   testUserId = row?.id
@@ -106,7 +116,24 @@ try {
   check(r.status === 401, 'signed out')
   r = await c('/auth/login', { body: { email, password: 'wrong-password' } })
   check(r.status === 401 && r.data.error === 'invalid', 'wrong password rejected')
-  r = await c('/auth/login', { body: { email: "' OR 1=1 -- ", password: "' OR '1'='1" } })
+  r = await c('/auth/login', { body: { email, password: `${password} ` } })
+  check(r.status === 401 && r.data.error === 'invalid', 'sign-in does not trim: an extra space is a wrong password')
+
+  // An account made before the sign-up rule, whose password contains spaces, must still sign in.
+  const legacyPassword = ' old pass with spaces '
+  const [legacy] = await pool.query(
+    "INSERT INTO users (name, email, password_hash, email_verified) VALUES ('Legacy Test', ?, ?, 1)",
+    [legacyEmail, await bcrypt.hash(legacyPassword, 4)],
+  )
+  legacyUserId = legacy.insertId
+  const l = client()
+  r = await l('/auth/login', { body: { email: legacyEmail, password: legacyPassword } })
+  check(r.status === 200 && r.data.pending, 'older account with spaces in its password can still sign in', `HTTP ${r.status}`)
+  r = await l('/auth/verify', { body: { email: legacyEmail, code: await setKnownCode(legacyUserId) } })
+  check(r.status === 200 && r.data.user?.email === legacyEmail, 'and finishes sign-in with the email code')
+  r = await l('/auth/login', { body: { email: legacyEmail, password: legacyPassword.trim() } })
+  check(r.status === 401, 'its password is not trimmed (without the spaces it is wrong)')
+  r = await c('/auth/login', { body: { email: "' OR 1=1 -- ", password: "'OR'1'='1" } })
   check(r.status === 401, 'SQL-injection style input rejected (parameterised queries)')
   r = await c('/auth/login', { body: { email, password } })
   check(r.status === 200 && r.data.pending, 'right password asks for a code')
@@ -148,14 +175,14 @@ try {
   failures += 1
   console.error('\n✗ Test crashed:', err.message)
 } finally {
-  if (testUserId) {
+  for (const id of [testUserId, legacyUserId].filter(Boolean)) {
     // Children first, so cleanup is complete even where foreign keys are not enforced.
     for (const table of ['bookings', 'email_codes', 'sessions']) {
-      await pool.query(`DELETE FROM ${table} WHERE user_id = ?`, [testUserId])
+      await pool.query(`DELETE FROM ${table} WHERE user_id = ?`, [id])
     }
-    await pool.query('DELETE FROM users WHERE id = ? AND email LIKE ?', [testUserId, 'smoke-%@test.clicksy.local'])
-    console.log('\nCleanup: removed only the test client and its booking/codes/sessions.')
+    await pool.query('DELETE FROM users WHERE id = ? AND email LIKE ?', [id, 'smoke-%@test.clicksy.local'])
   }
+  if (testUserId) console.log('\nCleanup: removed only the test clients and their booking/codes/sessions.')
   server.close()
   await pool.end()
   console.log(failures ? `\n✗ ${failures} check(s) failed\n` : '\n✓ All checks passed — the site is really connected to MySQL.\n')

@@ -57,8 +57,4 @@
 `NODE_ENV=production` · `DB_HOST` · `DB_PORT=4000` · `DB_USER` · `DB_PASSWORD` · `DB_NAME=clicksy` · `DB_SSL=true` ·
 `OWNER_NAME` · `OWNER_EMAIL` · `OWNER_PASSWORD` · `MAIL_PROVIDER=brevo` · `BREVO_API_KEY` · `MAIL_FROM`
 
-نقل البيانات من MySQL المحلي إلى TiDB (لا يحذف شيئًا):
-1. `npm run test:tidb` — اختبار حقيقي على TiDB باستخدام `.env.tidb`.
-2. `npm run db:copy` — تجربة بدون كتابة، ثم `npm run db:copy -- --yes` للنسخ.
-
 النسخ الاحتياطية في `backups/` (متجاهلة في git).
