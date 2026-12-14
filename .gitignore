@@ -23,7 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 
-# Secrets (MySQL + Gmail passwords)
+# Secrets (database password, Brevo key, owner password)
 .env
 
 # Database backups (customer data — never commit)
@@ -31,6 +31,6 @@ backups/
 .env.*
 !.env.example
 
-# Shared team DB login (Aiven clicksy_team) — never commit
+# Shared team database login (clicksy_team) — never commit
 team-db-credentials.txt
 team-db-credentials-tidb.txt

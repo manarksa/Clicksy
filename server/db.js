@@ -85,7 +85,7 @@ const READ_SQL = /^\s*(SELECT|SHOW|DESCRIBE|DESC|EXPLAIN|WITH)\b/i
 
 /**
  * READ_ONLY safety net under the routes: any statement that is not a read fails, whichever code
- * sends it. MySQL/Aiven also enforce it in the database itself (TiDB does not support that).
+ * sends it. MySQL also enforces it in the database itself (TiDB does not support that).
  */
 function guardReadOnly(target) {
   const block = (sql) => {

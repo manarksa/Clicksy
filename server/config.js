@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 
-// Which env file to read: `--env .env.tidb` on the command line, else ENV_FILE, else .env.
+// Which env file to read: `--env <file>` on the command line, else ENV_FILE, else .env.
 // Variables already set by the host (Render) always win over the file.
 const flag = process.argv.indexOf('--env')
 export const envFile = flag > 0 ? process.argv[flag + 1] : process.env.ENV_FILE || '.env'
@@ -17,8 +17,8 @@ function parseAddress(value) {
 
 const from = env.MAIL_FROM || env.SMTP_USER || 'Clicksy <no-reply@clicksy.local>'
 
-// A private-CA host (e.g. Aiven) needs its CA file. Fail loudly if the path is wrong,
-// instead of a vague "self-signed certificate" error later.
+// A host with a private certificate authority needs its CA file (TiDB Cloud does not).
+// Fail loudly if the path is wrong, instead of a vague "self-signed certificate" error later.
 if (on(env.DB_SSL) && env.DB_SSL_CA && !existsSync(env.DB_SSL_CA)) {
   console.error(`✗ DB_SSL_CA points to "${env.DB_SSL_CA}", but that file does not exist.`)
   process.exit(1)

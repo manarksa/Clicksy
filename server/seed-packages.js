@@ -3,7 +3,7 @@
  *
  *   npm run db:seed             → dry run: shows what would happen, changes nothing
  *   npm run db:seed -- --yes    → does it
- *   (add  --env .env.tidb  to pick another settings file)
+ *   (add  --env <file>  to pick another settings file)
  *
  * Steps with --yes (each one safe to run again):
  *  1. Creates missing tables from schema.sql (CREATE TABLE IF NOT EXISTS — nothing is dropped).
